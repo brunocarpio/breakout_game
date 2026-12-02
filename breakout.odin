@@ -1,155 +1,276 @@
 package breakout
 
-import "core:math"
 import "core:math/linalg"
+import "core:math/rand"
 import rl "vendor:raylib"
 
+// Constants
+
+PLAYER_MAX_LIFES :: 5
 LINES_OF_BRICKS :: 5
-BRICKS_PER_LINE :: 10
+BRICKS_PER_LINE :: 15
 
+SCREEN_WIDTH :: 1280
+SCREEN_HEIGHT :: 1280
 SCREEN_SIZE :: 320
-PADDLE_WIDTH :: 50
-PADDLE_HEIGHT :: 6
-PADDLE_POS_Y :: 260
-PADDLE_SPEED :: 200
 
-paddle_pos_x: f32
+MARGIN :: 20
 
-BALL_SPEED :: 260
-BALL_RADIUS :: 4
-BALL_START_Y :: 160
+// Types
 
-ball_pos: rl.Vector2
-ball_dir: rl.Vector2
+Player :: struct {
+	position:  rl.Vector2,
+	direction: [2]f32,
+	speed:     f32, // pixels per second
+	size:      rl.Vector2,
+	lifes:     int,
+}
 
-started: bool
+Ball :: struct {
+	position:  rl.Vector2,
+	direction: [2]f32,
+	speed:     f32,
+	radius:    f32,
+	active:    bool,
+}
 
-TOP_LEFT_CORNER :: rl.Vector2{0, 0}
-TOP_RIGHT_CORNER :: rl.Vector2{SCREEN_SIZE, 0}
-BOTTOM_LEFT_CORNER :: rl.Vector2{0, SCREEN_SIZE}
-BOTTOM_RIGHT_CORNER :: rl.Vector2{SCREEN_SIZE, SCREEN_SIZE}
+Brick :: struct {
+	position: rl.Vector2,
+	size:     rl.Vector2,
+	active:   bool,
+}
 
-restart :: proc() {
-	paddle_pos_x = SCREEN_SIZE / 2 - PADDLE_WIDTH / 2
-	ball_pos = {SCREEN_SIZE / 2, BALL_START_Y}
-	started = false
+// Global variables
+
+game_over: bool
+pause: bool
+
+player: Player
+ball: Ball
+brick: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
+
+init_game :: proc() {
+	player.size = {SCREEN_SIZE / 7, 8}
+	player.position = {SCREEN_SIZE / 2 - player.size.x / 2, SCREEN_SIZE * 7 / 8}
+	player.speed = 400
+	player.lifes = PLAYER_MAX_LIFES
+
+	ball.position = {
+		player.position.x + player.size.x / 2,
+		player.position.y - player.size.y / 2 - ball.radius,
+	}
+	ball.radius = 3
+	ball.speed = 350
+	ball.active = false
+
+	brick_side := f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
+
+	for i in 0 ..< LINES_OF_BRICKS {
+		for j in 0 ..< BRICKS_PER_LINE {
+			brick[i][j].position = {f32(j) * brick_side + MARGIN, f32(i) * brick_side + MARGIN}
+			brick[i][j].size = {brick_side, brick_side}
+			brick[i][j].active = true
+		}
+	}
+}
+
+ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
+	if rl.CheckCollisionCircleRec(ball.position, ball.radius, r) {
+		collision_normal: [2]f32
+
+		// top
+		if ball.position.y < r.y + ball.radius {
+			collision_normal += {0, -1}
+			ball.position.y = r.y - ball.radius
+		}
+
+		// bottom
+		if ball.position.y > r.y + r.height - ball.radius {
+			collision_normal += {0, 1}
+			ball.position.y = r.y + r.height + ball.radius
+		}
+
+		// right
+		if ball.position.x < r.x + ball.radius {
+			collision_normal += {-1, 0}
+			ball.position.x = r.x - ball.radius
+		}
+
+		// left
+		if ball.position.x > r.x + r.width - ball.radius {
+			collision_normal += {1, 0}
+			ball.position.x = r.x + r.width + ball.radius
+		}
+
+		collision_normal = linalg.normalize0(collision_normal)
+
+		ball.direction = linalg.reflect(ball.direction, collision_normal)
+
+		ball.direction = linalg.normalize0(ball.direction)
+
+		return true
+	}
+
+	return false
+}
+
+update_game :: proc() {
+	if !game_over {
+		if rl.IsKeyPressed(.P) {
+			pause = !pause
+		}
+
+		if !pause {
+			dt := rl.GetFrameTime()
+
+			// player movement
+			player.direction = {0, 0}
+
+			if rl.IsKeyDown(.LEFT) {
+				player.direction = {-1, 0}
+			}
+			if rl.IsKeyDown(.RIGHT) {
+				player.direction = {1, 0}
+			}
+
+			// player move
+			player.position += player.direction * player.speed * dt
+			player.position.x = clamp(player.position.x, 0, SCREEN_SIZE - player.size.x)
+
+			// ball launching
+			if !ball.active {
+				if rl.IsKeyPressed(.SPACE) {
+					ball.active = true
+					ball.direction = {rand.float32_range(-1, 1), -1}
+				}
+			}
+
+			if ball.active {
+				// ball move
+				ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
+			} else {
+				ball.position = player.position + {player.size.x / 2, -player.size.y - ball.radius}
+			}
+
+			// ball collision vs walls
+			{
+				collision_normal: [2]f32
+
+				// right
+				if ball.position.x + ball.radius >= SCREEN_SIZE {
+					collision_normal += {-1, 0}
+					ball.position.x = SCREEN_SIZE - ball.radius
+				}
+
+				// left
+				if ball.position.x - ball.radius <= 0 {
+					collision_normal += {1, 0}
+					ball.position.x = ball.radius
+				}
+
+				// top
+				if ball.position.y - ball.radius <= 0 {
+					collision_normal += {0, 1}
+					ball.position.y = ball.radius
+				}
+
+				// bottom
+				if ball.position.y + ball.radius >= SCREEN_SIZE {
+					ball.active = false
+					player.lifes -= 1
+				}
+
+				collision_normal = linalg.normalize0(collision_normal)
+
+				ball.direction = linalg.reflect(ball.direction, collision_normal)
+
+				ball.direction = linalg.normalize0(ball.direction)
+			}
+
+			// ball collision vs player
+			ball_hit_rect({player.position.x, player.position.y, player.size.x, player.size.y})
+
+			// ball collision vs bricks
+			for i in 0 ..< LINES_OF_BRICKS {
+				for j in 0 ..< BRICKS_PER_LINE {
+					if brick[i][j].active &&
+					   ball_hit_rect(
+						   {
+							   brick[i][j].position.x,
+							   brick[i][j].position.y,
+							   brick[i][j].size.x,
+							   brick[i][j].size.y,
+						   },
+					   ) {brick[i][j].active = false}
+				}
+			}
+
+		}
+	}
+}
+
+draw_game :: proc() {
+	rl.BeginDrawing()
+
+	rl.ClearBackground(rl.RAYWHITE)
+
+	camera := rl.Camera2D {
+		zoom = f32(rl.GetScreenHeight() / SCREEN_SIZE),
+	}
+	rl.BeginMode2D(camera)
+
+	if !game_over {
+		// draw player bar
+		rl.DrawRectangleV(player.position, player.size, rl.BLACK)
+
+		// draw ball
+		rl.DrawCircleV(ball.position, ball.radius, rl.MAROON)
+
+		// draw bricks
+		for i in 0 ..< LINES_OF_BRICKS {
+			for j in 0 ..< BRICKS_PER_LINE {
+				if brick[i][j].active {
+					if (i + j) % 2 == 0 {
+						rl.DrawRectangleV(brick[i][j].position, brick[i][j].size, rl.GRAY)
+					} else {
+						rl.DrawRectangleV(brick[i][j].position, brick[i][j].size, rl.DARKGRAY)
+					}
+				}
+			}
+		}
+
+		if pause {
+			rl.DrawText(
+				"GAME PAUSED",
+				SCREEN_SIZE / 2 - rl.MeasureText("GAME PAUSED", 40) / 2,
+				SCREEN_SIZE / 2 - 40,
+				40,
+				rl.BLACK,
+			)
+		}
+
+	} else {
+		rl.DrawText(
+			"PRESS [ENTER] TO PLAY AGAIN",
+			SCREEN_SIZE / 2 - rl.MeasureText("GAME PAUSED", 40),
+			SCREEN_SIZE / 2 - 40,
+			40,
+			rl.GRAY,
+		)
+	}
+
+	rl.EndDrawing()
 }
 
 main :: proc() {
 	rl.SetConfigFlags({.VSYNC_HINT})
-	rl.InitWindow(1280, 1280, "breakout")
-	rl.SetTargetFPS(500)
+	rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "breakout game")
+	rl.SetTargetFPS(300)
 
-	restart()
+	init_game()
 
 	for !rl.WindowShouldClose() {
-		// LOGIC
-		dt: f32
-		if !started {
-			ball_pos = {
-				SCREEN_SIZE / 2 + f32(math.cos(rl.GetTime())) * SCREEN_SIZE / 2.5,
-				BALL_START_Y,
-			}
-			if rl.IsKeyPressed(.SPACE) {
-				paddle_middle := rl.Vector2{paddle_pos_x + PADDLE_WIDTH / 2, PADDLE_POS_Y}
-				ball_to_paddle := paddle_middle - ball_pos
-				ball_dir = linalg.normalize0(ball_to_paddle)
-				started = true
-			}
-		} else {
-			dt = rl.GetFrameTime()
-		}
-
-		previous_ball_pos := ball_pos
-		ball_pos += linalg.normalize0(ball_dir) * BALL_SPEED * dt
-		paddle_move_speed: f32
-
-		if rl.IsKeyDown(.LEFT) {
-			paddle_move_speed -= PADDLE_SPEED
-		}
-		if rl.IsKeyDown(.RIGHT) {
-			paddle_move_speed += PADDLE_SPEED
-		}
-
-		paddle_pos_x += paddle_move_speed * dt
-		paddle_pos_x = clamp(paddle_pos_x, 0, SCREEN_SIZE - PADDLE_WIDTH)
-
-		paddle_rect := rl.Rectangle{paddle_pos_x, PADDLE_POS_Y, PADDLE_WIDTH, PADDLE_HEIGHT}
-
-		// collision ball to paddle
-		if rl.CheckCollisionCircleRec(ball_pos, BALL_RADIUS, paddle_rect) {
-			collision_normal: rl.Vector2
-
-			if previous_ball_pos.y < paddle_rect.y + PADDLE_HEIGHT {
-				collision_normal += {0, -1}
-				ball_pos.y = paddle_rect.y - BALL_RADIUS
-			}
-			if previous_ball_pos.y > paddle_rect.y + PADDLE_HEIGHT {
-				collision_normal += {0, 1}
-				ball_pos.y = paddle_rect.y + PADDLE_HEIGHT + BALL_RADIUS
-			}
-			if previous_ball_pos.x < paddle_rect.x {
-				collision_normal += {-1, 0}
-			}
-			if previous_ball_pos.x > paddle_rect.x + paddle_rect.width {
-				collision_normal += {1, 0}
-			}
-			ball_dir = linalg.reflect(ball_dir, collision_normal)
-		}
-
-		// collision right
-		if rl.CheckCollisionCircleLine(
-			ball_pos,
-			BALL_RADIUS,
-			TOP_RIGHT_CORNER,
-			BOTTOM_RIGHT_CORNER,
-		) {
-			collision_normal: rl.Vector2 = {-1, 0}
-			ball_dir = linalg.reflect(ball_dir, collision_normal)
-		}
-
-		// collision left
-		if rl.CheckCollisionCircleLine(
-			ball_pos,
-			BALL_RADIUS,
-			TOP_LEFT_CORNER,
-			BOTTOM_LEFT_CORNER,
-		) {
-			collision_normal: rl.Vector2 = {1, 0}
-			ball_dir = linalg.reflect(ball_dir, collision_normal)
-		}
-
-		// collision top
-		if rl.CheckCollisionCircleLine(ball_pos, BALL_RADIUS, TOP_LEFT_CORNER, TOP_RIGHT_CORNER) {
-			collision_normal: rl.Vector2 = {0, -1}
-			ball_dir = linalg.reflect(ball_dir, collision_normal)
-		}
-
-		// collision bottom
-		if rl.CheckCollisionCircleLine(
-			ball_pos,
-			BALL_RADIUS,
-			BOTTOM_LEFT_CORNER,
-			BOTTOM_RIGHT_CORNER,
-		) {
-			restart()
-		}
-
-		// DRAW
-		rl.BeginDrawing()
-		rl.ClearBackground({150, 190, 220, 255})
-
-		camera := rl.Camera2D {
-			zoom = f32(rl.GetScreenHeight() / SCREEN_SIZE),
-		}
-
-		rl.BeginMode2D(camera)
-		rl.DrawRectangleRec(paddle_rect, {50, 150, 90, 255})
-		rl.DrawCircleV(ball_pos, BALL_RADIUS, {200, 90, 20, 255})
-		rl.EndMode2D()
-
-		rl.EndDrawing()
+		update_game()
+		draw_game()
 	}
-
-	rl.CloseWindow()
 }
