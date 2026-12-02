@@ -6,7 +6,7 @@ import rl "vendor:raylib"
 
 // Constants
 
-PLAYER_MAX_LIFES :: 5
+PLAYER_MAX_LIFES :: 3
 LINES_OF_BRICKS :: 5
 BRICKS_PER_LINE :: 15
 
@@ -205,8 +205,28 @@ update_game :: proc() {
 				}
 			}
 
+			// game over
+			if player.lifes <= 0 {
+				game_over = true
+			} else {
+				game_over = true
+
+				for i in 0 ..< LINES_OF_BRICKS {
+					for j in 0 ..< BRICKS_PER_LINE {
+						if brick[i][j].active {
+							game_over = false
+						}
+					}
+				}
+			}
+		}
+	} else {
+		if rl.IsKeyPressed(.ENTER) {
+			init_game()
+			game_over = false
 		}
 	}
+
 }
 
 draw_game :: proc() {
@@ -252,9 +272,9 @@ draw_game :: proc() {
 	} else {
 		rl.DrawText(
 			"PRESS [ENTER] TO PLAY AGAIN",
-			SCREEN_SIZE / 2 - rl.MeasureText("GAME PAUSED", 40),
-			SCREEN_SIZE / 2 - 40,
-			40,
+			SCREEN_SIZE / 2 - rl.MeasureText("GAME PAUSED", 40) / 2,
+			SCREEN_SIZE / 2 - 20,
+			19,
 			rl.GRAY,
 		)
 	}
