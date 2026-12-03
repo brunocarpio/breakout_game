@@ -199,18 +199,13 @@ update_game :: proc() {
 			// ball collision vs player
 			ball_hit_rect({player.position.x, player.position.y, player.size.x, player.size.y})
 
-			// ball collision vs brickss
-			for i in 0 ..< LINES_OF_BRICKS {
-				for j in 0 ..< BRICKS_PER_LINE {
-					if bricks[i][j].active &&
-					   ball_hit_rect(
-						   {
-							   bricks[i][j].position.x,
-							   bricks[i][j].position.y,
-							   bricks[i][j].size.x,
-							   bricks[i][j].size.y,
-						   },
-					   ) {bricks[i][j].active = false}
+			// ball collision vs bricks
+
+			for &line in bricks {
+				for &br in line {
+					if br.active && ball_hit_rect({br.position.x, br.position.y, br.size.x, br.size.y}) {
+						br.active = false
+					}
 				}
 			}
 
@@ -220,11 +215,9 @@ update_game :: proc() {
 			} else {
 				game_over = true
 
-				for i in 0 ..< LINES_OF_BRICKS {
-					for j in 0 ..< BRICKS_PER_LINE {
-						if bricks[i][j].active {
-							game_over = false
-						}
+				for line in bricks {
+					for br in line {
+						if br.active do game_over = false
 					}
 				}
 			}
@@ -255,14 +248,15 @@ draw_game :: proc() {
 		// draw ball
 		rl.DrawCircleV(ball.position, ball.radius, rl.MAROON)
 
-		// draw brickss
-		for i in 0 ..< LINES_OF_BRICKS {
-			for j in 0 ..< BRICKS_PER_LINE {
-				if bricks[i][j].active {
-					if (i + j) % 2 == 0 {
-						rl.DrawRectangleV(bricks[i][j].position, bricks[i][j].size, rl.GRAY)
+		// draw bricks
+
+		for line, y in bricks {
+			for br, x in line {
+				if br.active {
+					if (x + y) % 2 == 0 {
+						rl.DrawRectangleV(br.position, br.size, rl.GRAY)
 					} else {
-						rl.DrawRectangleV(bricks[i][j].position, bricks[i][j].size, rl.DARKGRAY)
+						rl.DrawRectangleV(br.position, br.size, rl.DARKGRAY)
 					}
 				}
 			}
