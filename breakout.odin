@@ -52,38 +52,6 @@ ball: Ball
 bricks: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
 active_bricks := LINES_OF_BRICKS * BRICKS_PER_LINE
 
-init_game :: proc() {
-	player = {
-		position = {SCREEN_SIZE / 2 - player.size.x / 2, SCREEN_SIZE * 7 / 8},
-		size = {SCREEN_SIZE / 7, 8},
-		speed = 400,
-		lifes = PLAYER_MAX_LIFES,
-	}
-
-	ball = {
-		position = {
-			player.position.x + player.size.x / 2,
-			player.position.y - player.size.y / 2 - ball.radius,
-		},
-		speed = 350,
-		radius = 3,
-		active = false,
-	}
-
-	brick := Brick{
-		size = { BRICK_SIDE, BRICK_SIDE },
-		active = true,
-	}
-
-	bricks = brick
-
-	for &line, y in bricks {
-		for &br, x in line {
-			br.position = {f32(x) * BRICK_SIDE + MARGIN, f32(y) * BRICK_SIDE + MARGIN}
-		}
-	}
-}
-
 ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
 	if rl.CheckCollisionCircleRec(ball.position, ball.radius, r) {
 		collision_normal: [2]f32
@@ -122,6 +90,39 @@ ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
 	}
 
 	return false
+}
+
+
+init_game :: proc() {
+	player = {
+		position = {SCREEN_SIZE / 2 - player.size.x / 2, SCREEN_SIZE * 7 / 8},
+		size = {SCREEN_SIZE / 7, 8},
+		speed = 400,
+		lifes = PLAYER_MAX_LIFES,
+	}
+
+	ball = {
+		position = {
+			player.position.x + player.size.x / 2,
+			player.position.y - player.size.y / 2 - ball.radius,
+		},
+		speed = 350,
+		radius = 3,
+		active = false,
+	}
+
+	brick := Brick{
+		size = { BRICK_SIDE, BRICK_SIDE },
+		active = true,
+	}
+
+	bricks = brick
+
+	for &line, y in bricks {
+		for &br, x in line {
+			br.position = {f32(x) * BRICK_SIDE + MARGIN, f32(y) * BRICK_SIDE + MARGIN}
+		}
+	}
 }
 
 update_game :: proc() {
