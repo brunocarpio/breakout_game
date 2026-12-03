@@ -17,14 +17,15 @@ SCREEN_SIZE :: 320
 MARGIN :: 20
 
 BRICK_SIDE :: f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
+PLAYER_WIDTH :: SCREEN_SIZE / 7
+PLAYER_HEIGHT :: 8
 
 // Types
 
 Player :: struct {
-	position:  rl.Vector2,
+	rec:	   rl.Rectangle,
 	direction: [2]f32,
 	speed:     f32, // pixels per second
-	size:      rl.Vector2,
 	lifes:     int,
 }
 
@@ -37,8 +38,7 @@ Ball :: struct {
 }
 
 Brick :: struct {
-	position: rl.Vector2,
-	size:     rl.Vector2,
+	rec:	  rl.Rectangle,
 	active:   bool,
 }
 
@@ -68,13 +68,13 @@ ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
 			ball.position.y = r.y + r.height + ball.radius
 		}
 
-		// right
+		// left
 		if ball.position.x < r.x + ball.radius {
 			collision_normal += {-1, 0}
 			ball.position.x = r.x - ball.radius
 		}
 
-		// left
+		// right
 		if ball.position.x > r.x + r.width - ball.radius {
 			collision_normal += {1, 0}
 			ball.position.x = r.x + r.width + ball.radius
@@ -95,32 +95,25 @@ ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
 
 init_game :: proc() {
 	player = {
-		position = {SCREEN_SIZE / 2 - player.size.x / 2, SCREEN_SIZE * 7 / 8},
-		size = {SCREEN_SIZE / 7, 8},
+		rec = {SCREEN_SIZE / 2 - PLAYER_WIDTH / 2, SCREEN_SIZE * 7 / 8, PLAYER_WIDTH, PLAYER_HEIGHT},
 		speed = 400,
 		lifes = PLAYER_MAX_LIFES,
 	}
 
 	ball = {
 		position = {
-			player.position.x + player.size.x / 2,
-			player.position.y - player.size.y / 2 - ball.radius,
+			player.rec.x + player.rec.width / 2,
+			player.rec.y - player.rec.height / 2 - ball.radius,
 		},
 		speed = 350,
 		radius = 3,
 		active = false,
 	}
 
-	brick := Brick{
-		size = { BRICK_SIDE, BRICK_SIDE },
-		active = true,
-	}
-
-	bricks = brick
-
 	for &line, y in bricks {
 		for &br, x in line {
-			br.position = {f32(x) * BRICK_SIDE + MARGIN, f32(y) * BRICK_SIDE + MARGIN}
+			br.rec = {f32(x) * BRICK_SIDE + MARGIN, f32(y) * BRICK_SIDE + MARGIN, BRICK_SIDE, BRICK_SIDE}
+			br.active = true
 		}
 	}
 }
@@ -145,8 +138,8 @@ update_game :: proc() {
 			}
 
 			// player move
-			player.position += player.direction * player.speed * dt
-			player.position.x = clamp(player.position.x, 0, SCREEN_SIZE - player.size.x)
+			player.rec.x += player.direction.x * player.speed * dt 
+			player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - player.rec.width)
 
 			// ball launching
 			if !ball.active {
@@ -160,7 +153,7 @@ update_game :: proc() {
 				// ball move
 				ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
 			} else {
-				ball.position = player.position + {player.size.x / 2, -player.size.y - ball.radius}
+				ball.position = {player.rec.x, player.rec.y} + {player.rec.width / 2, -player.rec.height - ball.radius}
 			}
 
 			// ball collision vs walls
@@ -199,13 +192,13 @@ update_game :: proc() {
 			}
 
 			// ball collision vs player
-			ball_hit_rect({player.position.x, player.position.y, player.size.x, player.size.y})
+			ball_hit_rect(player.rec)
 
 			// ball collision vs bricks
 
 			for &line in bricks {
 				for &br in line {
-					if br.active && ball_hit_rect({br.position.x, br.position.y, br.size.x, br.size.y}) {
+					if br.active && ball_hit_rect(br.rec) {
 						br.active = false
 						active_bricks -= 1
 					}
@@ -240,7 +233,7 @@ draw_game :: proc() {
 
 	if !game_over {
 		// draw player bar
-		rl.DrawRectangleV(player.position, player.size, rl.BLACK)
+		rl.DrawRectangleRec(player.rec, rl.BLACK)
 
 		// draw ball
 		rl.DrawCircleV(ball.position, ball.radius, rl.MAROON)
@@ -251,9 +244,9 @@ draw_game :: proc() {
 			for br, x in line {
 				if br.active {
 					if (x + y) % 2 == 0 {
-						rl.DrawRectangleV(br.position, br.size, rl.GRAY)
+						rl.DrawRectangleRec(br.rec, rl.GRAY)
 					} else {
-						rl.DrawRectangleV(br.position, br.size, rl.DARKGRAY)
+						rl.DrawRectangleRec(br.rec, rl.DARKGRAY)
 					}
 				}
 			}
