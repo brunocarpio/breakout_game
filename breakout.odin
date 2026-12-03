@@ -129,106 +129,103 @@ init_game :: proc() {
 }
 
 update_game :: proc() {
-	if !game_over {
-		if rl.IsKeyPressed(.P) {
-			pause = !pause
+	if !game_over && !pause {
+		dt := rl.GetFrameTime()
+
+		// player movement
+		player.direction = {0, 0}
+
+		if rl.IsKeyDown(.LEFT) {
+			player.direction = {-1, 0}
+		}
+		if rl.IsKeyDown(.RIGHT) {
+			player.direction = {1, 0}
 		}
 
-		if !pause {
-			dt := rl.GetFrameTime()
+		// player move
+		player.rec.x += player.direction.x * player.speed * dt
+		player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - player.rec.width)
 
-			// player movement
-			player.direction = {0, 0}
-
-			if rl.IsKeyDown(.LEFT) {
-				player.direction = {-1, 0}
-			}
-			if rl.IsKeyDown(.RIGHT) {
-				player.direction = {1, 0}
-			}
-
-			// player move
-			player.rec.x += player.direction.x * player.speed * dt
-			player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - player.rec.width)
-
-			// ball launching
-			if !ball.active {
-				if rl.IsKeyPressed(.SPACE) {
-					ball.active = true
-					ball.direction = {rand.float32_range(-1, 1), -1}
-				}
-			}
-
-			if ball.active {
-				// ball move
-				ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
-			} else {
-				ball.position =
-					{player.rec.x, player.rec.y} +
-					{player.rec.width / 2, -player.rec.height - ball.radius}
-			}
-
-			// ball collision vs walls
-			{
-				collision_normal: [2]f32
-
-				// right
-				if ball.position.x + ball.radius >= SCREEN_SIZE {
-					collision_normal += {-1, 0}
-					ball.position.x = SCREEN_SIZE - ball.radius
-				}
-
-				// left
-				if ball.position.x - ball.radius <= 0 {
-					collision_normal += {1, 0}
-					ball.position.x = ball.radius
-				}
-
-				// top
-				if ball.position.y - ball.radius <= 0 {
-					collision_normal += {0, 1}
-					ball.position.y = ball.radius
-				}
-
-				// bottom
-				if ball.position.y + ball.radius >= SCREEN_SIZE {
-					ball.active = false
-					player.lifes -= 1
-				}
-
-				collision_normal = linalg.normalize0(collision_normal)
-
-				ball.direction = linalg.reflect(ball.direction, collision_normal)
-
-				ball.direction = linalg.normalize0(ball.direction)
-			}
-
-			// ball collision vs player
-			ball_hit_rect(player.rec)
-
-			// ball collision vs bricks
-
-			for &line in bricks {
-				for &br in line {
-					if br.active && ball_hit_rect(br.rec) {
-						br.active = false
-						active_bricks -= 1
-					}
-				}
-			}
-
-			// game over
-
-			if player.lifes <= 0 || active_bricks <= 0 {
-				game_over = true
-			}
-
+		// ball launching
+		if !ball.active && rl.IsKeyPressed(.SPACE) {
+			ball.active = true
+			ball.direction = {rand.float32_range(-1, 1), -1}
 		}
-	} else {
-		if rl.IsKeyPressed(.ENTER) {
-			init_game()
-			game_over = false
+
+		if ball.active {
+			// ball move
+
+			ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
+		} else {
+			ball.position =
+				{player.rec.x, player.rec.y} +
+				{player.rec.width / 2, -player.rec.height - ball.radius}
 		}
+
+		// ball collision vs walls
+		{
+			collision_normal: [2]f32
+
+			// right
+			if ball.position.x + ball.radius >= SCREEN_SIZE {
+				collision_normal += {-1, 0}
+				ball.position.x = SCREEN_SIZE - ball.radius
+			}
+
+			// left
+			if ball.position.x - ball.radius <= 0 {
+				collision_normal += {1, 0}
+				ball.position.x = ball.radius
+			}
+
+			// top
+			if ball.position.y - ball.radius <= 0 {
+				collision_normal += {0, 1}
+				ball.position.y = ball.radius
+			}
+
+			// bottom
+			if ball.position.y + ball.radius >= SCREEN_SIZE {
+				ball.active = false
+				player.lifes -= 1
+			}
+
+			collision_normal = linalg.normalize0(collision_normal)
+
+			ball.direction = linalg.reflect(ball.direction, collision_normal)
+
+			ball.direction = linalg.normalize0(ball.direction)
+		}
+
+		// ball collision vs player
+		ball_hit_rect(player.rec)
+
+		// ball collision vs bricks
+
+		for &line in bricks {
+			for &br in line {
+				if br.active && ball_hit_rect(br.rec) {
+					br.active = false
+					active_bricks -= 1
+				}
+			}
+		}
+
+		// game over
+
+		if player.lifes <= 0 || active_bricks <= 0 {
+			game_over = true
+		}
+
+	}
+
+	if !game_over && rl.IsKeyPressed(.P) {
+		pause = !pause
+	}
+
+	if game_over && rl.IsKeyPressed(.ENTER) {
+		init_game()
+		game_over = false
 	}
 
 }
