@@ -7,7 +7,7 @@ import rl "vendor:raylib"
 // Constants
 
 PLAYER_MAX_LIFES :: 3
-LINES_OF_BRICKS :: 5
+LINES_OF_BRICKS :: 6
 BRICKS_PER_LINE :: 15
 
 SCREEN_WIDTH :: 1280
@@ -15,6 +15,8 @@ SCREEN_HEIGHT :: 1280
 SCREEN_SIZE :: 320
 
 MARGIN :: 20
+
+BRICK_SIDE :: f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
 
 // Types
 
@@ -63,12 +65,10 @@ init_game :: proc() {
 	ball.speed = 350
 	ball.active = false
 
-	brick_side := f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
-
 	for i in 0 ..< LINES_OF_BRICKS {
 		for j in 0 ..< BRICKS_PER_LINE {
-			brick[i][j].position = {f32(j) * brick_side + MARGIN, f32(i) * brick_side + MARGIN}
-			brick[i][j].size = {brick_side, brick_side}
+			brick[i][j].position = {f32(j) * BRICK_SIDE + MARGIN, f32(i) * BRICK_SIDE + MARGIN}
+			brick[i][j].size = {BRICK_SIDE, BRICK_SIDE}
 			brick[i][j].active = true
 		}
 	}
