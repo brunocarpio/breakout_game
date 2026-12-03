@@ -52,30 +52,30 @@ ball: Ball
 bricks: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
 active_bricks := LINES_OF_BRICKS * BRICKS_PER_LINE
 
-ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
+ball_hit_rect :: proc(prev_position: [2]f32, r: rl.Rectangle) -> bool {
 	if rl.CheckCollisionCircleRec(ball.position, ball.radius, r) {
 		collision_normal: [2]f32
 
 		// top
-		if ball.position.y < r.y + ball.radius {
+		if prev_position.y - ball.radius < r.y {
 			collision_normal += {0, -1}
 			ball.position.y = r.y - ball.radius
 		}
 
 		// bottom
-		if ball.position.y > r.y + r.height - ball.radius {
+		if prev_position.y + ball.radius > r.y + r.height {
 			collision_normal += {0, 1}
 			ball.position.y = r.y + r.height + ball.radius
 		}
 
 		// left
-		if ball.position.x < r.x + ball.radius {
+		if prev_position.x - ball.radius < r.x {
 			collision_normal += {-1, 0}
 			ball.position.x = r.x - ball.radius
 		}
 
 		// right
-		if ball.position.x > r.x + r.width - ball.radius {
+		if prev_position.x + ball.radius > r.x + r.width {
 			collision_normal += {1, 0}
 			ball.position.x = r.x + r.width + ball.radius
 		}
@@ -152,17 +152,19 @@ update_game :: proc() {
 			ball.direction = {rand.float32_range(-1, 1), -1}
 		}
 
-		if ball.active {
-			// ball move
-
-			ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
-		} else {
+		if !ball.active {
 			ball.position =
 				{player.rec.x, player.rec.y} +
 				{player.rec.width / 2, -player.rec.height - ball.radius}
+			return
 		}
 
+		prev_ball_position := ball.position
+
+		ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
+
 		// ball collision vs walls
+
 		{
 			collision_normal: [2]f32
 
@@ -198,13 +200,14 @@ update_game :: proc() {
 		}
 
 		// ball collision vs player
-		ball_hit_rect(player.rec)
+
+		ball_hit_rect(prev_ball_position, player.rec)
 
 		// ball collision vs bricks
 
 		for &line in bricks {
 			for &br in line {
-				if br.active && ball_hit_rect(br.rec) {
+				if br.active && ball_hit_rect(prev_ball_position, br.rec) {
 					br.active = false
 					active_bricks -= 1
 				}
