@@ -1,6 +1,6 @@
 ## Classic breakout game
 
-![Breakout Game] (screenshots/screenshot000.png "Breakout Game")
+![Breakout Game] (screenshots/screenshot000.png)
 
 ### Description
 
