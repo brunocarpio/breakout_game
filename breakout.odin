@@ -23,7 +23,7 @@ PLAYER_HEIGHT :: 8
 // Types
 
 Player :: struct {
-	rec:	   rl.Rectangle,
+	rec:       rl.Rectangle,
 	direction: [2]f32,
 	speed:     f32, // pixels per second
 	lifes:     int,
@@ -38,8 +38,8 @@ Ball :: struct {
 }
 
 Brick :: struct {
-	rec:	  rl.Rectangle,
-	active:   bool,
+	rec:    rl.Rectangle,
+	active: bool,
 }
 
 // Global variables
@@ -95,7 +95,12 @@ ball_hit_rect :: proc(r: rl.Rectangle) -> bool {
 
 init_game :: proc() {
 	player = {
-		rec = {SCREEN_SIZE / 2 - PLAYER_WIDTH / 2, SCREEN_SIZE * 7 / 8, PLAYER_WIDTH, PLAYER_HEIGHT},
+		rec   = {
+			SCREEN_SIZE / 2 - PLAYER_WIDTH / 2,
+			SCREEN_SIZE * 7 / 8,
+			PLAYER_WIDTH,
+			PLAYER_HEIGHT,
+		},
 		speed = 400,
 		lifes = PLAYER_MAX_LIFES,
 	}
@@ -105,14 +110,19 @@ init_game :: proc() {
 			player.rec.x + player.rec.width / 2,
 			player.rec.y - player.rec.height / 2 - ball.radius,
 		},
-		speed = 350,
-		radius = 3,
-		active = false,
+		speed    = 350,
+		radius   = 3,
+		active   = false,
 	}
 
 	for &line, y in bricks {
 		for &br, x in line {
-			br.rec = {f32(x) * BRICK_SIDE + MARGIN, f32(y) * BRICK_SIDE + MARGIN, BRICK_SIDE, BRICK_SIDE}
+			br.rec = {
+				f32(x) * BRICK_SIDE + MARGIN,
+				f32(y) * BRICK_SIDE + MARGIN,
+				BRICK_SIDE,
+				BRICK_SIDE,
+			}
 			br.active = true
 		}
 	}
@@ -138,7 +148,7 @@ update_game :: proc() {
 			}
 
 			// player move
-			player.rec.x += player.direction.x * player.speed * dt 
+			player.rec.x += player.direction.x * player.speed * dt
 			player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - player.rec.width)
 
 			// ball launching
@@ -153,7 +163,9 @@ update_game :: proc() {
 				// ball move
 				ball.position += linalg.normalize0(ball.direction) * ball.speed * dt
 			} else {
-				ball.position = {player.rec.x, player.rec.y} + {player.rec.width / 2, -player.rec.height - ball.radius}
+				ball.position =
+					{player.rec.x, player.rec.y} +
+					{player.rec.width / 2, -player.rec.height - ball.radius}
 			}
 
 			// ball collision vs walls
