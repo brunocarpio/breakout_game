@@ -133,6 +133,7 @@ update_game :: proc() {
 		dt := rl.GetFrameTime()
 
 		// player movement
+
 		player.direction = {0, 0}
 
 		if rl.IsKeyDown(.LEFT) {
@@ -143,13 +144,15 @@ update_game :: proc() {
 		}
 
 		// player move
+
 		player.rec.x += player.direction.x * player.speed * dt
 		player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - player.rec.width)
 
 		// ball launching
+
 		if !ball.active && rl.IsKeyPressed(.SPACE) {
 			ball.active = true
-			ball.direction = {rand.float32_range(-1, 1), -1}
+			ball.direction = {rand.float32_range(-0.7, 0.7), -1}
 		}
 
 		if !ball.active {
