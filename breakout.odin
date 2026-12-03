@@ -15,6 +15,9 @@ SCREEN_HEIGHT :: 1280
 SCREEN_SIZE :: 320
 
 MARGIN :: 20
+LIVES_MARGIN :: 3
+LIVES_WIDTH :: 24
+LIVES_HEIGHT :: 3
 
 BRICK_SIDE :: f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
 PLAYER_WIDTH :: SCREEN_SIZE / 7
@@ -26,7 +29,7 @@ Player :: struct {
 	rec:       rl.Rectangle,
 	direction: [2]f32,
 	speed:     f32, // pixels per second
-	lifes:     int,
+	lives:     int,
 }
 
 Ball :: struct {
@@ -102,7 +105,7 @@ init_game :: proc() {
 			PLAYER_HEIGHT,
 		},
 		speed = 400,
-		lifes = PLAYER_MAX_LIFES,
+		lives = PLAYER_MAX_LIFES,
 	}
 
 	ball = {
@@ -192,7 +195,7 @@ update_game :: proc() {
 			// bottom
 			if ball.position.y + ball.radius >= SCREEN_SIZE {
 				ball.active = false
-				player.lifes -= 1
+				player.lives -= 1
 			}
 
 			collision_normal = linalg.normalize0(collision_normal)
@@ -219,7 +222,7 @@ update_game :: proc() {
 
 		// game over
 
-		if player.lifes <= 0 || active_bricks <= 0 {
+		if player.lives <= 0 || active_bricks <= 0 {
 			game_over = true
 		}
 
@@ -248,9 +251,11 @@ draw_game :: proc() {
 
 	if !game_over {
 		// draw player bar
+
 		rl.DrawRectangleRec(player.rec, rl.BLACK)
 
 		// draw ball
+
 		rl.DrawCircleV(ball.position, ball.radius, rl.MAROON)
 
 		// draw bricks
@@ -265,6 +270,28 @@ draw_game :: proc() {
 					}
 				}
 			}
+		}
+
+		// draw player lives
+
+		rl.DrawText(
+			"LIVES",
+			MARGIN,
+			SCREEN_SIZE * 14 / 16,
+			14,
+			rl.LIGHTGRAY,
+		)
+
+		for x in 0 ..< player.lives {
+			rl.DrawRectangleRec(
+				{
+					f32(MARGIN + (LIVES_MARGIN + LIVES_WIDTH) * x),
+					f32(SCREEN_SIZE) * 15 / 16,
+					LIVES_WIDTH,
+					LIVES_HEIGHT,
+				},
+				rl.LIGHTGRAY,
+			)
 		}
 
 		if pause {
