@@ -49,27 +49,36 @@ pause: bool
 
 player: Player
 ball: Ball
-brick: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
+bricks: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
 
 init_game :: proc() {
-	player.size = {SCREEN_SIZE / 7, 8}
-	player.position = {SCREEN_SIZE / 2 - player.size.x / 2, SCREEN_SIZE * 7 / 8}
-	player.speed = 400
-	player.lifes = PLAYER_MAX_LIFES
-
-	ball.position = {
-		player.position.x + player.size.x / 2,
-		player.position.y - player.size.y / 2 - ball.radius,
+	player = {
+		position = {SCREEN_SIZE / 2 - player.size.x / 2, SCREEN_SIZE * 7 / 8},
+		size = {SCREEN_SIZE / 7, 8},
+		speed = 400,
+		lifes = PLAYER_MAX_LIFES,
 	}
-	ball.radius = 3
-	ball.speed = 350
-	ball.active = false
 
-	for i in 0 ..< LINES_OF_BRICKS {
-		for j in 0 ..< BRICKS_PER_LINE {
-			brick[i][j].position = {f32(j) * BRICK_SIDE + MARGIN, f32(i) * BRICK_SIDE + MARGIN}
-			brick[i][j].size = {BRICK_SIDE, BRICK_SIDE}
-			brick[i][j].active = true
+	ball = {
+		position = {
+			player.position.x + player.size.x / 2,
+			player.position.y - player.size.y / 2 - ball.radius,
+		},
+		speed = 350,
+		radius = 3,
+		active = false,
+	}
+
+	brick := Brick{
+		size = { BRICK_SIDE, BRICK_SIDE },
+		active = true,
+	}
+
+	bricks = brick
+
+	for &line, y in bricks {
+		for &br, x in line {
+			br.position = {f32(x) * BRICK_SIDE + MARGIN, f32(y) * BRICK_SIDE + MARGIN}
 		}
 	}
 }
@@ -190,18 +199,18 @@ update_game :: proc() {
 			// ball collision vs player
 			ball_hit_rect({player.position.x, player.position.y, player.size.x, player.size.y})
 
-			// ball collision vs bricks
+			// ball collision vs brickss
 			for i in 0 ..< LINES_OF_BRICKS {
 				for j in 0 ..< BRICKS_PER_LINE {
-					if brick[i][j].active &&
+					if bricks[i][j].active &&
 					   ball_hit_rect(
 						   {
-							   brick[i][j].position.x,
-							   brick[i][j].position.y,
-							   brick[i][j].size.x,
-							   brick[i][j].size.y,
+							   bricks[i][j].position.x,
+							   bricks[i][j].position.y,
+							   bricks[i][j].size.x,
+							   bricks[i][j].size.y,
 						   },
-					   ) {brick[i][j].active = false}
+					   ) {bricks[i][j].active = false}
 				}
 			}
 
@@ -213,7 +222,7 @@ update_game :: proc() {
 
 				for i in 0 ..< LINES_OF_BRICKS {
 					for j in 0 ..< BRICKS_PER_LINE {
-						if brick[i][j].active {
+						if bricks[i][j].active {
 							game_over = false
 						}
 					}
@@ -246,14 +255,14 @@ draw_game :: proc() {
 		// draw ball
 		rl.DrawCircleV(ball.position, ball.radius, rl.MAROON)
 
-		// draw bricks
+		// draw brickss
 		for i in 0 ..< LINES_OF_BRICKS {
 			for j in 0 ..< BRICKS_PER_LINE {
-				if brick[i][j].active {
+				if bricks[i][j].active {
 					if (i + j) % 2 == 0 {
-						rl.DrawRectangleV(brick[i][j].position, brick[i][j].size, rl.GRAY)
+						rl.DrawRectangleV(bricks[i][j].position, bricks[i][j].size, rl.GRAY)
 					} else {
-						rl.DrawRectangleV(brick[i][j].position, brick[i][j].size, rl.DARKGRAY)
+						rl.DrawRectangleV(bricks[i][j].position, bricks[i][j].size, rl.DARKGRAY)
 					}
 				}
 			}
