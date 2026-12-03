@@ -50,6 +50,7 @@ pause: bool
 player: Player
 ball: Ball
 bricks: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
+active_bricks := LINES_OF_BRICKS * BRICKS_PER_LINE
 
 init_game :: proc() {
 	player = {
@@ -205,22 +206,17 @@ update_game :: proc() {
 				for &br in line {
 					if br.active && ball_hit_rect({br.position.x, br.position.y, br.size.x, br.size.y}) {
 						br.active = false
+						active_bricks -= 1
 					}
 				}
 			}
 
 			// game over
-			if player.lifes <= 0 {
-				game_over = true
-			} else {
-				game_over = true
 
-				for line in bricks {
-					for br in line {
-						if br.active do game_over = false
-					}
-				}
+			if player.lifes <= 0 || active_bricks <= 0 {
+				game_over = true
 			}
+
 		}
 	} else {
 		if rl.IsKeyPressed(.ENTER) {
