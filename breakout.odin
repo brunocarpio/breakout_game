@@ -23,6 +23,10 @@ BRICK_SIDE :: f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
 PLAYER_WIDTH :: SCREEN_SIZE / 7
 PLAYER_HEIGHT :: 8
 
+WALL_WIDTH :: 8
+NUM_SIDE_WALL :: 6
+SIDE_WALL_HEIGHT :: SCREEN_SIZE / NUM_SIDE_WALL
+
 // Types
 
 Player :: struct {
@@ -149,7 +153,7 @@ update_game :: proc() {
 		// player move
 
 		player.rec.x += player.direction.x * player.speed * dt
-		player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - player.rec.width)
+		player.rec.x = clamp(player.rec.x, 0, SCREEN_SIZE - WALL_WIDTH - player.rec.width)
 
 		// ball launching
 
@@ -175,21 +179,21 @@ update_game :: proc() {
 			collision_normal: [2]f32
 
 			// right
-			if ball.position.x + ball.radius >= SCREEN_SIZE {
+			if ball.position.x + ball.radius >= SCREEN_SIZE - WALL_WIDTH {
 				collision_normal += {-1, 0}
-				ball.position.x = SCREEN_SIZE - ball.radius
+				ball.position.x = SCREEN_SIZE - WALL_WIDTH - ball.radius
 			}
 
 			// left
-			if ball.position.x - ball.radius <= 0 {
+			if ball.position.x - ball.radius <= WALL_WIDTH {
 				collision_normal += {1, 0}
-				ball.position.x = ball.radius
+				ball.position.x = ball.radius + WALL_WIDTH
 			}
 
 			// top
-			if ball.position.y - ball.radius <= 0 {
+			if ball.position.y - ball.radius <= WALL_WIDTH {
 				collision_normal += {0, 1}
-				ball.position.y = ball.radius
+				ball.position.y = ball.radius + WALL_WIDTH
 			}
 
 			// bottom
@@ -274,13 +278,29 @@ draw_game :: proc() {
 
 		// draw player lives
 
-		rl.DrawText(
-			"LIVES",
-			MARGIN,
-			SCREEN_SIZE * 14 / 16,
-			14,
-			rl.LIGHTGRAY,
-		)
+		rl.DrawText("LIVES", MARGIN, SCREEN_SIZE * 14 / 16, 14, rl.LIGHTGRAY)
+
+		// draw top wall
+
+		rl.DrawRectangleRec({0, 0, SCREEN_SIZE, WALL_WIDTH}, rl.LIGHTGRAY)
+
+		// draw side walls
+
+		for i in 0 ..< NUM_SIDE_WALL {
+			rl.DrawRectangleRec(
+				{0, f32(WALL_WIDTH + i * SIDE_WALL_HEIGHT), WALL_WIDTH, SIDE_WALL_HEIGHT},
+				rl.LIGHTGRAY,
+			)
+			rl.DrawRectangleRec(
+				{
+					SCREEN_SIZE - WALL_WIDTH,
+					f32(WALL_WIDTH + i * SIDE_WALL_HEIGHT),
+					WALL_WIDTH,
+					SIDE_WALL_HEIGHT,
+				},
+				rl.LIGHTGRAY,
+			)
+		}
 
 		for x in 0 ..< player.lives {
 			rl.DrawRectangleRec(
