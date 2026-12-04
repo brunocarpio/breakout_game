@@ -7,14 +7,14 @@ import rl "vendor:raylib"
 // Constants
 
 PLAYER_MAX_LIFES :: 3
-LINES_OF_BRICKS :: 6
-BRICKS_PER_LINE :: 15
+LINES_OF_BRICKS :: 5
+BRICKS_PER_LINE :: 12
 
 SCREEN_WIDTH :: 1280
 SCREEN_HEIGHT :: 1280
 SCREEN_SIZE :: 320
 
-MARGIN :: 20
+MARGIN :: 25
 LIVES_MARGIN :: 3
 LIVES_WIDTH :: 24
 LIVES_HEIGHT :: 3
@@ -25,6 +25,8 @@ PLAYER_HEIGHT :: 8
 
 WALL_WIDTH :: 10
 WALL_HEIGHT :: 10
+
+BALL_RADIUS :: 4
 
 // Types
 
@@ -60,6 +62,10 @@ active_bricks := LINES_OF_BRICKS * BRICKS_PER_LINE
 
 wall_texture: rl.Texture
 bg_texture: rl.Texture
+player_texture: rl.Texture
+brick_light_texture: rl.Texture
+brick_dark_texture: rl.Texture
+ball_texture: rl.Texture
 
 ball_hit_rect :: proc(prev_position: [2]f32, r: rl.Rectangle) -> bool {
 	if rl.CheckCollisionCircleRec(ball.position, ball.radius, r) {
@@ -101,6 +107,11 @@ ball_hit_rect :: proc(prev_position: [2]f32, r: rl.Rectangle) -> bool {
 	return false
 }
 
+draw_rec_texture :: proc(texture: rl.Texture, dst: rl.Rectangle) {
+	src := rl.Rectangle{0, 0, f32(texture.width), f32(texture.height)}
+	rl.DrawTexturePro(texture, src, dst, {0, 0}, 0, rl.WHITE)
+}
+
 
 init_game :: proc() {
 	player = {
@@ -120,7 +131,7 @@ init_game :: proc() {
 			player.rec.y - player.rec.height / 2 - ball.radius,
 		},
 		speed    = 350,
-		radius   = 3,
+		radius   = BALL_RADIUS,
 		active   = false,
 	}
 
@@ -136,8 +147,12 @@ init_game :: proc() {
 		}
 	}
 
-	wall_texture = rl.LoadTexture("./mossy_wall.png")
-	bg_texture = rl.LoadTexture("./bg_tile.png")
+	wall_texture = rl.LoadTexture("./textures/mossy_wall.png")
+	bg_texture = rl.LoadTexture("./textures/bg_tile.png")
+	player_texture = rl.LoadTexture("./textures/paddle.png")
+	brick_light_texture = rl.LoadTexture("./textures/brick_light.png")
+	brick_dark_texture = rl.LoadTexture("./textures/brick_dark.png")
+	ball_texture = rl.LoadTexture("./textures/ball.png")
 }
 
 update_game :: proc() {
@@ -268,11 +283,19 @@ draw_game :: proc() {
 	if !game_over {
 		// draw player bar
 
-		rl.DrawRectangleRec(player.rec, rl.BLACK)
+		draw_rec_texture(player_texture, player.rec)
 
 		// draw ball
 
-		rl.DrawCircleV(ball.position, ball.radius, rl.MAROON)
+		draw_rec_texture(
+			ball_texture,
+			{
+				ball.position.x - ball.radius,
+				ball.position.y - ball.radius,
+				2 * ball.radius,
+				2 * ball.radius,
+			},
+		)
 
 		// draw bricks
 
@@ -280,9 +303,9 @@ draw_game :: proc() {
 			for br, x in line {
 				if br.active {
 					if (x + y) % 2 == 0 {
-						rl.DrawRectangleRec(br.rec, rl.GRAY)
+						draw_rec_texture(brick_light_texture, br.rec)
 					} else {
-						rl.DrawRectangleRec(br.rec, rl.DARKGRAY)
+						draw_rec_texture(brick_dark_texture, br.rec)
 					}
 				}
 			}
@@ -295,18 +318,12 @@ draw_game :: proc() {
 		// draw top wall
 
 		for i in 0 ..< SCREEN_SIZE / WALL_WIDTH {
-			src := rl.Rectangle{0, 0, f32(wall_texture.width), f32(wall_texture.height)}
-
-			dst := rl.Rectangle{f32(i * WALL_WIDTH), 0, WALL_WIDTH, WALL_WIDTH}
-
-			rl.DrawTexturePro(wall_texture, src, dst, {0, 0}, 0, rl.WHITE)
+			draw_rec_texture(wall_texture, {f32(i * WALL_WIDTH), 0, WALL_WIDTH, WALL_WIDTH})
 		}
 
 		// draw side walls
 
 		for i in 0 ..< SCREEN_SIZE / WALL_HEIGHT {
-			src := rl.Rectangle{0, 0, f32(wall_texture.width), f32(wall_texture.height)}
-
 			l_dst := rl.Rectangle{0, f32(WALL_WIDTH + i * WALL_HEIGHT), WALL_WIDTH, WALL_HEIGHT}
 
 			r_dst := rl.Rectangle {
@@ -316,8 +333,8 @@ draw_game :: proc() {
 				WALL_HEIGHT,
 			}
 
-			rl.DrawTexturePro(wall_texture, src, l_dst, {0, 0}, 0, rl.WHITE)
-			rl.DrawTexturePro(wall_texture, src, r_dst, {0, 0}, 0, rl.WHITE)
+			draw_rec_texture(wall_texture, l_dst)
+			draw_rec_texture(wall_texture, r_dst)
 		}
 
 		for x in 0 ..< player.lives {
