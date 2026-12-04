@@ -59,6 +59,7 @@ bricks: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
 active_bricks := LINES_OF_BRICKS * BRICKS_PER_LINE
 
 wall_texture: rl.Texture
+bg_texture: rl.Texture
 
 ball_hit_rect :: proc(prev_position: [2]f32, r: rl.Rectangle) -> bool {
 	if rl.CheckCollisionCircleRec(ball.position, ball.radius, r) {
@@ -136,6 +137,7 @@ init_game :: proc() {
 	}
 
 	wall_texture = rl.LoadTexture("./mossy_wall.png")
+	bg_texture = rl.LoadTexture("./bg_tile.png")
 }
 
 update_game :: proc() {
@@ -255,6 +257,13 @@ draw_game :: proc() {
 		zoom = f32(rl.GetScreenHeight() / SCREEN_SIZE),
 	}
 	rl.BeginMode2D(camera)
+
+	// draw background texture
+	{
+		src := rl.Rectangle{0, 0, f32(bg_texture.width), f32(bg_texture.height)}
+		dst := rl.Rectangle{0, 0, SCREEN_SIZE, SCREEN_SIZE}
+		rl.DrawTexturePro(bg_texture, src, dst, {0, 0}, 0, rl.WHITE)
+	}
 
 	if !game_over {
 		// draw player bar
