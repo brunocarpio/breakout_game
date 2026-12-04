@@ -23,9 +23,8 @@ BRICK_SIDE :: f32(SCREEN_SIZE - 2 * MARGIN) / BRICKS_PER_LINE
 PLAYER_WIDTH :: SCREEN_SIZE / 7
 PLAYER_HEIGHT :: 8
 
-WALL_WIDTH :: 8
-NUM_SIDE_WALL :: 6
-SIDE_WALL_HEIGHT :: SCREEN_SIZE / NUM_SIDE_WALL
+WALL_WIDTH :: 10
+WALL_HEIGHT :: 10
 
 // Types
 
@@ -58,6 +57,8 @@ player: Player
 ball: Ball
 bricks: [LINES_OF_BRICKS][BRICKS_PER_LINE]Brick
 active_bricks := LINES_OF_BRICKS * BRICKS_PER_LINE
+
+wall_texture: rl.Texture
 
 ball_hit_rect :: proc(prev_position: [2]f32, r: rl.Rectangle) -> bool {
 	if rl.CheckCollisionCircleRec(ball.position, ball.radius, r) {
@@ -133,6 +134,8 @@ init_game :: proc() {
 			br.active = true
 		}
 	}
+
+	wall_texture = rl.LoadTexture("./mossy_wall.png")
 }
 
 update_game :: proc() {
@@ -282,24 +285,30 @@ draw_game :: proc() {
 
 		// draw top wall
 
-		rl.DrawRectangleRec({0, 0, SCREEN_SIZE, WALL_WIDTH}, rl.LIGHTGRAY)
+		for i in 0 ..< SCREEN_SIZE / WALL_WIDTH {
+			src := rl.Rectangle{0, 0, f32(wall_texture.width), f32(wall_texture.height)}
+
+			dst := rl.Rectangle{f32(i * WALL_WIDTH), 0, WALL_WIDTH, WALL_WIDTH}
+
+			rl.DrawTexturePro(wall_texture, src, dst, {0, 0}, 0, rl.WHITE)
+		}
 
 		// draw side walls
 
-		for i in 0 ..< NUM_SIDE_WALL {
-			rl.DrawRectangleRec(
-				{0, f32(WALL_WIDTH + i * SIDE_WALL_HEIGHT), WALL_WIDTH, SIDE_WALL_HEIGHT},
-				rl.LIGHTGRAY,
-			)
-			rl.DrawRectangleRec(
-				{
-					SCREEN_SIZE - WALL_WIDTH,
-					f32(WALL_WIDTH + i * SIDE_WALL_HEIGHT),
-					WALL_WIDTH,
-					SIDE_WALL_HEIGHT,
-				},
-				rl.LIGHTGRAY,
-			)
+		for i in 0 ..< SCREEN_SIZE / WALL_HEIGHT {
+			src := rl.Rectangle{0, 0, f32(wall_texture.width), f32(wall_texture.height)}
+
+			l_dst := rl.Rectangle{0, f32(WALL_WIDTH + i * WALL_HEIGHT), WALL_WIDTH, WALL_HEIGHT}
+
+			r_dst := rl.Rectangle {
+				SCREEN_SIZE - WALL_WIDTH,
+				f32(WALL_WIDTH + i * WALL_HEIGHT),
+				WALL_WIDTH,
+				WALL_HEIGHT,
+			}
+
+			rl.DrawTexturePro(wall_texture, src, l_dst, {0, 0}, 0, rl.WHITE)
+			rl.DrawTexturePro(wall_texture, src, r_dst, {0, 0}, 0, rl.WHITE)
 		}
 
 		for x in 0 ..< player.lives {
